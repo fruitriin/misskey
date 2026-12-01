@@ -452,6 +452,14 @@ git commit -a -m "feat: DB サーバーの統計を見るウィジェットを�
 squash_merge riin/fix/notification-badge-on-display
 git commit -a -m "fix: 通知の画面を表示した時点で既読にし、バッジをサーバーの未読の状態にそろえる"
 
+# 通知の時刻のメニュー (その時刻をタイムマシンで見る・通知を消す。通知を消す API notifications/delete を追加)
+# 通知の時刻のクリック・右クリック、ノートとして出る通知 (メンション・返信・引用) はノートの時刻のメニューから出す。iOS は時刻の長押し
+# release/FavstarTimemachineGapMarker の上に積んだブランチ (ノートの時刻のメニューとタイムマシンを使うため)。release を作り直したら、このブランチも載せ直す
+# packages/frontend/src/utility/is-ios.ts は feat/hashtag-mute-menu と同じ中身で置いている (同じ内容の追加なので統合でぶつからない)。どちらかで変えたら、もう片方もそろえる
+# MkNoteHeader.vue の iOS の長押しの処理は、feat/hashtag-mute-menu の MkHashtag.vue からの写し (ブランチの依存をなくすため共通化していない)
+squash_merge riin/feat/notification-context-menu --base riin/release/FavstarTimemachineGapMarker
+git commit -a -m "feat: 通知の時刻のメニューから、その時刻をタイムマシンで見たり、通知を消したりできるように"
+
 # API の GET 対応と CDN キャッシュ (meta・stats・emojis・チャートなど、閲覧者によって結果が変わらない API を Web から GET で呼ぶ)
 # perf/emojis-cache の上に積んだブランチ (絵文字の取得処理が emojis-cache のものなので)。emojis-cache を作り直したら、このブランチも載せ直す
 # ほかのブランチの差分がこの変更の上に当たらないよう、最後に置く
@@ -657,6 +665,7 @@ exit
 [統合済み] feat/image-menu-copy-link-emoji-preview — 画像メニューに「リンクをコピー」「絵文字として確認」を追加 [2026-11-11 main-統合.sh に追加、次回の統合から入る]
 [統合済み] perf/suspend-shared-inbox-distinct — 凍結・解除時の SharedInbox の取得で following を全件読み込まない [2026-11-12 main-統合.sh に追加、次回の統合から入る]
 [統合済み] feat/upload-image-rotate — アップロード前の画像の編集に左右の回転を追加 [2026-11-12 最新 develop へ rebase、main-統合.sh に追加。2026-11-13 動作確認 OK]
+[統合済み] feat/notification-context-menu — 通知の時刻のクリック・右クリック (iOS は長押し) から、その時刻をタイムマシンで見たり、通知を消したりできる。release/FavstarTimemachineGapMarker の上に積んだ [2026-12-01 main-統合.sh に追加、次回の統合から入る]
 [統合済み] feat/api-get-cdn — 閲覧者によって結果が変わらない API (meta・stats・emojis・チャート・連合・継続率・ハッシュタグ) を Web から GET で呼び、CDN にキャッシュさせる。perf/emojis-cache の上に積んだ [2026-12-01 main-統合.sh の最後に追加、次回の統合から入る]
 [作業中] feat/drive-direct-upload — ドライブ直接アップロード (R2 署名付き URL とマルチパート)。API・処理・フロントは実装済み、ブラウザでの確認と R2 の本番手順が残り [2026-11-12 最新 develop へ載せ直し]
 [保留] readble-message-ratelimitservice — レートリミットメッセージの可読化 (統合スクリプトでコメントアウト中・要コンフリクト修正)
