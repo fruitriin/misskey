@@ -348,6 +348,7 @@ git commit -a -m "blueskyの投稿埋め込み表示に対応"
 #       /api/emojis の一覧を emojis/stats と同じ鍵でキャッシュする (gamelore で 1 回約 7,000 行・累計 10 億行超)。
 #       2 行に分けて squash すると 17758 の変更が「両側の変更」として衝突するので、積んだブランチ 1 本で取り込む。
 #       party/17758-emoji-cache を更新したら、perf/emojis-cache をその上に rebase し直してから統合すること。
+#       perf/emojis-cache の上には feat/api-get-cdn を積んでいる。emojis-cache を更新したら、feat/api-get-cdn も載せ直すこと (2026-12-01)。
 squash_merge riin/perf/emojis-cache
 git commit -a -m "カスタム絵文字の更新をサーバーに確認してクライアントキャッシュを更新するように (/api/emojis の一覧のキャッシュを含む)"
 
@@ -444,6 +445,20 @@ git commit -a -m "feat(frontend): アップロード前の画像の編集に左�
 squash_merge riin/feat/db-stats-widget
 git commit -a -m "feat: DB サーバーの統計を見るウィジェットを追加"
 
+# 通知の画面を表示した時点で既読にし、バッジをサーバーの未読の状態にそろえる。
+# バッジは readAllNotifications イベントでしか消えず、ストリームが切れている間に既読にするとイベントを取りこぼす、
+# ページのキャッシュ (KeepAlive) から戻ると取得そのものが行われない、のどちらかで通知のタブへ移ってもバッジが残っていた。
+# backend は i/notifications(-grouped) の markAsRead で既読にし終えてから応答する。既読にするのは「すべて」のタブだけ
+squash_merge riin/fix/notification-badge-on-display
+git commit -a -m "fix: 通知の画面を表示した時点で既読にし、バッジをサーバーの未読の状態にそろえる"
+
+# API の GET 対応と CDN キャッシュ (meta・stats・emojis・チャートなど、閲覧者によって結果が変わらない API を Web から GET で呼ぶ)
+# perf/emojis-cache の上に積んだブランチ (絵文字の取得処理が emojis-cache のものなので)。emojis-cache を作り直したら、このブランチも載せ直す
+# ほかのブランチの差分がこの変更の上に当たらないよう、最後に置く
+# allowGet を足したブランチを統合したら、packages/frontend/src/utility/misskey-api-get.ts の一覧にも足す (足さないとフロントの unit test が落ちる)
+squash_merge riin/feat/api-get-cdn --base riin/perf/emojis-cache
+git commit -a -m "feat: 閲覧者によって結果が変わらない API を GET で呼び、CDN にキャッシュさせる"
+
 # 本番で確認するフロントエンド variant の一覧。下の台帳の [統合待ち（要チェック）] から、frontend だけを変えるブランチを選ぶ。
 # branch は riin (fruitriin/misskey) 上のブランチ名。mode を省略すると、この時点の HEAD に squash merge してビルドする。
 # backend の変更を含むブランチは、本番の backend に反映されないので variant では正しく確認できない (コメントアウトして理由を残す)。
@@ -451,7 +466,15 @@ echo '# main-統合.sh が生成する。直接編集せず main-統合.sh を�
 # (2026-11-12 clips-pagination・pages-mfm-toolbar・uploader-drag-handle は統合に入れた、または入っていたので外した)' > frontend-variants.yml
 git commit -a -m "フロントエンド variant の一覧を更新"
 
-set MISVER 120
+# MISTEMS 独自の lint (packages/frontend/eslint.mistems.config.js)。開発と本番ビルドで挙動が変わる書き方などを検出する。
+# 違反があれば、持ち込んだブランチと直し方を表示して止める (バージョンの更新とタグ打ちの前に止める)。
+# mistems-main 上では直さず、表示されたブランチで直して push し、統合を最初からやり直すこと
+if not node scripts/mistems-lint.mjs
+    echo "エラー: MISTEMS lint に違反があります。上に表示したブランチで直して push し、main-統合.sh を最初から実行し直してください。スクリプトを終了します。" >&2
+    exit 1
+end
+
+set MISVER 124
 set file_path "package.json"
 # JSONからversionを取得 -MISTEMS.XX を追加した新しいバージョンを作成
 set current_version (jq -r '.version' $file_path)
@@ -574,6 +597,7 @@ exit
 [統合済み][上流レビュー中] fix/notification-unread-count — 通知残カウントバグ + 100 件打ち切り [上流#17530]
 [退避] claude/issue-26-20260505-0757 — ↑の元となった fork Issue #26 の作業ブランチ
 [統合済み] block-mentions-from-unfamiliar — 無名リモートユーザーからのメンション拒否
+[統合済み] fix/notification-badge-on-display — 通知の画面を表示した時点で既読にし、バッジをサーバーの未読の状態にそろえる (ストリームの切断中やページのキャッシュから戻ったときにバッジが残る問題) [2026-12-01 main-統合.sh に追加、次回の統合から入る]
 
 ◇ 単発 fix
 [統合済み][上流準備中] fix-textfile-encode — 添付テキストの文字コード UTF-8 化 [上流#17578 DRAFT]
@@ -633,6 +657,7 @@ exit
 [統合済み] feat/image-menu-copy-link-emoji-preview — 画像メニューに「リンクをコピー」「絵文字として確認」を追加 [2026-11-11 main-統合.sh に追加、次回の統合から入る]
 [統合済み] perf/suspend-shared-inbox-distinct — 凍結・解除時の SharedInbox の取得で following を全件読み込まない [2026-11-12 main-統合.sh に追加、次回の統合から入る]
 [統合済み] feat/upload-image-rotate — アップロード前の画像の編集に左右の回転を追加 [2026-11-12 最新 develop へ rebase、main-統合.sh に追加。2026-11-13 動作確認 OK]
+[統合済み] feat/api-get-cdn — 閲覧者によって結果が変わらない API (meta・stats・emojis・チャート・連合・継続率・ハッシュタグ) を Web から GET で呼び、CDN にキャッシュさせる。perf/emojis-cache の上に積んだ [2026-12-01 main-統合.sh の最後に追加、次回の統合から入る]
 [作業中] feat/drive-direct-upload — ドライブ直接アップロード (R2 署名付き URL とマルチパート)。API・処理・フロントは実装済み、ブラウザでの確認と R2 の本番手順が残り [2026-11-12 最新 develop へ載せ直し]
 [保留] readble-message-ratelimitservice — レートリミットメッセージの可読化 (統合スクリプトでコメントアウト中・要コンフリクト修正)
 
