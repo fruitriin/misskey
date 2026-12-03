@@ -38,9 +38,9 @@ SPDX-License-Identifier: AGPL-3.0-only
 
 <script lang="ts" setup>
 import { computed, defineAsyncComponent, inject, ref, watch } from 'vue';
-import { normalizeCustomEmojiName, isLocalCustomEmojiName, getCustomEmojiImagePath, isCustomEmojiImagePath } from '@@/js/emoji-name.js';
+import { normalizeCustomEmojiName, isLocalCustomEmojiName, getCustomEmojiImagePath } from '@@/js/emoji-name.js';
 import type { MenuItem } from '@/types/menu.js';
-import { getProxiedImageUrl, getStaticImageUrl } from '@/utility/media-proxy.js';
+import { getCustomEmojiDisplayUrl } from '@/utility/custom-emoji-url.js';
 import { customEmojisMap } from '@/custom-emojis.js';
 import * as os from '@/os.js';
 import { misskeyApi, misskeyApiGet } from '@/utility/misskey-api.js';
@@ -48,7 +48,6 @@ import { copyToClipboard } from '@/utility/copy-to-clipboard.js';
 import { i18n } from '@/i18n.js';
 import MkCustomEmojiDetailedDialog from '@/components/MkCustomEmojiDetailedDialog.vue';
 import { $i } from '@/i.js';
-import { prefer } from '@/preferences.js';
 import { DI } from '@/di.js';
 import { makeEmojiMuteKey, mute as muteEmoji, unmute as unmuteEmoji, checkMuted as checkEmojiMuted } from '@/utility/emoji-mute';
 import { addToEmojiPalette } from '@/utility/emoji-palette.js';
@@ -86,19 +85,7 @@ const rawUrl = computed(() => {
 
 const url = computed(() => {
 	if (rawUrl.value == null) return undefined;
-
-	const proxied =
-		(isCustomEmojiImagePath(rawUrl.value) || (props.useOriginalSize && isLocal.value))
-			? rawUrl.value
-			: getProxiedImageUrl(
-				rawUrl.value,
-				props.useOriginalSize ? undefined : 'emoji',
-				false,
-				true,
-			);
-	return prefer.s.disableShowingAnimatedImages
-		? getStaticImageUrl(proxied)
-		: proxied;
+	return getCustomEmojiDisplayUrl(rawUrl.value, { isLocal: isLocal.value, useOriginalSize: props.useOriginalSize });
 });
 
 const alt = computed(() => `:${customEmojiName.value}:`);
