@@ -69,10 +69,20 @@ function squash_merge
             echo "エラー: '$branch' が '$base' の上に積まれていません。'$branch' を '$base' に載せ直してください。スクリプトを終了します。" >&2
             exit 1
         end
+        # 直前の rerere の git add 直後は index の stat 情報が古い (racy) ことがあり、
+        # git apply が「does not match index」でパッチ全体を中止する。先に index を更新しておく
+        command git update-index -q --refresh
         # --3way はコンフリクトしたファイルを unmerged にし、rerere も効く
         command git diff --binary $base $branch | command git apply --3way --index
     else
         command git merge --squash $branch
+        # merge が内部で実行する git stash create は、並行する git の処理と index.lock を取り合うと
+        # 「fatal: stash failed」(exit 128) で失敗する。何も変えずに終わっているので、少し待って 1 回だけやり直す
+        if test $status -eq 128 -a (command git ls-files -u | count) -eq 0; and command git diff --cached --quiet
+            echo "注意: '$branch' のマージが異常終了したので、2 秒待ってやり直します" >&2
+            sleep 2
+            command git merge --squash $branch
+        end
     end
     set -l merge_status $status
     # NOTE: grep は rg の alias なので使わない (rg -c はマッチ 0 件で無出力になる)
@@ -263,6 +273,10 @@ git commit -a -m "fix: 絵文字ピッカーを開いた後に背景更新やキ
 squash_merge riin/claude/awesome-volta-vljoz9
 git commit -a -m "fix(frontend): 接続切断Tipがモーダル表示中にクリックできない問題を修正"
 
+# 2026-12-02: 上流 (https://github.com/misskey-dev/misskey/pull/18204) は、フォルダーを移ったときに選択を消すのを「編集モードのファイルだけ」にした
+#   (選択モードではフォルダーをまたいで選べるよう残す)。MISTEMS は、ほかのフォルダーで選んだものが見えないまま操作できてしまうのを避けるため、
+#   モードを問わずファイル・フォルダー・ルートの選択を消す方針を続ける。MkDrive.vue の watch(folder) が衝突するので、drive 側で解消する (rerere に記録済み)
+#   フォルダーをまたいだ選択を残すなら、選択中のすべての項目が画面で確かめられるようにするのが条件
 squash_merge riin/drive
 git commit -a -m "fix(frontend): ドライブの選択状態持ち越しバグの修正"
 
@@ -460,6 +474,16 @@ git commit -a -m "fix: 通知の画面を表示した時点で既読にし、バ
 squash_merge riin/feat/notification-context-menu --base riin/release/FavstarTimemachineGapMarker
 git commit -a -m "feat: 通知の時刻のメニューから、その時刻をタイムマシンで見たり、通知を消したりできるように"
 
+# Play・プラグイン・ウィジェットのセーブデータを、設定の「その他」のスイッチで複数のデバイスで同期する (アカウントのレジストリ client/aiscriptStorage に領域ごとに置き、新しく保存したほうを採る)
+# 設定のプロファイルのファイルへのエクスポート・インポートにもセーブデータを含める。設定のバックアップ画面に「バックアップは同期ではない」旨の説明を足す
+squash_merge riin/feat/preferences-aiscript-storage
+git commit -a -m "feat(frontend): Play・プラグイン・ウィジェットのセーブデータを、複数のデバイスで同期できるように"
+
+# アンテナの新着に未読の印を付け、休止中のアンテナに「休止中」を表示する (上流で TODO のままの Antenna.hasUnreadNote を実装)
+# 既読の時刻は antenna.lastUsedAt (antennas/notes を呼ぶたびに更新される) を使い、Redis のアンテナのタイムラインの最新のノートと比べる。migration なし
+squash_merge riin/feat/antenna-unread-badge
+git commit -a -m "feat: アンテナの新着に未読の印を付け、休止中のアンテナを表示する"
+
 # API の GET 対応と CDN キャッシュ (meta・stats・emojis・チャートなど、閲覧者によって結果が変わらない API を Web から GET で呼ぶ)
 # perf/emojis-cache の上に積んだブランチ (絵文字の取得処理が emojis-cache のものなので)。emojis-cache を作り直したら、このブランチも載せ直す
 # ほかのブランチの差分がこの変更の上に当たらないよう、最後に置く
@@ -482,7 +506,7 @@ if not node scripts/mistems-lint.mjs
     exit 1
 end
 
-set MISVER 124
+set MISVER 125
 set file_path "package.json"
 # JSONからversionを取得 -MISTEMS.XX を追加した新しいバージョンを作成
 set current_version (jq -r '.version' $file_path)
@@ -667,6 +691,8 @@ exit
 [統合済み] feat/upload-image-rotate — アップロード前の画像の編集に左右の回転を追加 [2026-11-12 最新 develop へ rebase、main-統合.sh に追加。2026-11-13 動作確認 OK]
 [統合済み] feat/notification-context-menu — 通知の時刻のクリック・右クリック (iOS は長押し) から、その時刻をタイムマシンで見たり、通知を消したりできる。release/FavstarTimemachineGapMarker の上に積んだ [2026-12-01 main-統合.sh に追加、次回の統合から入る]
 [統合済み] feat/api-get-cdn — 閲覧者によって結果が変わらない API (meta・stats・emojis・チャート・連合・継続率・ハッシュタグ) を Web から GET で呼び、CDN にキャッシュさせる。perf/emojis-cache の上に積んだ [2026-12-01 main-統合.sh の最後に追加、次回の統合から入る]
+[統合済み] feat/preferences-aiscript-storage — Play・プラグイン・ウィジェットのセーブデータを複数のデバイスで同期する (設定の「その他」でオン)。設定のプロファイルのエクスポート・インポートにも含める [2026-12-03 main-統合.sh に追加、次回の統合から入る]
+[統合済み] feat/antenna-unread-badge — アンテナの新着に未読の印 (管理画面・選択メニュー) を付け、休止中のアンテナに「休止中」を表示する。アンテナ画面を離れるときにも既読にする [2026-12-03 main-統合.sh に追加]
 [作業中] feat/drive-direct-upload — ドライブ直接アップロード (R2 署名付き URL とマルチパート)。API・処理・フロントは実装済み、ブラウザでの確認と R2 の本番手順が残り [2026-11-12 最新 develop へ載せ直し]
 [保留] readble-message-ratelimitservice — レートリミットメッセージの可読化 (統合スクリプトでコメントアウト中・要コンフリクト修正)
 
