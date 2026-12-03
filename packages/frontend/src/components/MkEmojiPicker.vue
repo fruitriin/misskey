@@ -92,8 +92,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 				v-for="child in customEmojiFolderRoot.children"
 				:key="`custom:${child.value}`"
 				:initialShown="false"
-				:emojis="computed(() => customEmojis.filter(e => filterCategory(e, child.value)).map(e => `:${e.name}:`))"
-				:disabledEmojis="computed(() => customEmojis.filter(e => filterCategory(e, child.value)).filter(e => !canReact(e)).map(e => `:${e.name}:`))"
+				:emojis="customEmojiKeysByCategory.get(child.value) ?? []"
+				:isDisabled="isCustomEmojiKeyDisabled"
 				:hasChildSection="child.children.length !== 0"
 				:customEmojiTree="child.children"
 				@chosen="chosen"
@@ -136,7 +136,7 @@ import { isTouchUsing } from '@/utility/touch.js';
 import { deviceKind } from '@/utility/device-kind.js';
 import { i18n } from '@/i18n.js';
 import { store } from '@/store.js';
-import { customEmojiCategories, customEmojis, customEmojisMap } from '@/custom-emojis.js';
+import { customEmojiCategories, customEmojiKeysByCategory, customEmojis, customEmojisMap } from '@/custom-emojis.js';
 import { $i } from '@/i.js';
 import { checkReactionPermissions } from '@/utility/check-reaction-permissions.js';
 import { prefer } from '@/preferences.js';
@@ -379,8 +379,11 @@ function canReact(emoji: Misskey.entities.EmojiSimple | UnicodeEmojiDef | string
 	return !props.targetNote || checkReactionPermissions($i!, props.targetNote, emoji);
 }
 
-function filterCategory(emoji: Misskey.entities.EmojiSimple, category: string): boolean {
-	return category === '' ? (emoji.category === 'null' || !emoji.category) : emoji.category === category;
+// セクションに渡す判定。描画するボタンの分だけ呼ばれるので、開くたびに全件を判定しなくて済む
+function isCustomEmojiKeyDisabled(key: string): boolean {
+	if (!props.targetNote) return false;
+	const emoji = customEmojisMap.get(key.slice(1, -1));
+	return emoji != null && !canReact(emoji);
 }
 
 function focus() {
