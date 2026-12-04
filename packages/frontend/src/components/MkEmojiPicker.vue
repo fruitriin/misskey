@@ -86,7 +86,8 @@ SPDX-License-Identifier: AGPL-3.0-only
 				</div>
 			</section>
 		</div>
-		<div v-once class="group">
+		<!-- 起動時に作ったピッカーを使い回すので v-once にしない。カスタム絵文字の一覧が変わったら描画し直す -->
+		<div class="group">
 			<header class="_acrylic">{{ i18n.ts.customEmojis }}</header>
 			<XSection
 				v-for="child in customEmojiFolderRoot.children"
@@ -189,8 +190,6 @@ const searchResultCustom = ref<Misskey.entities.EmojiSimple[]>([]);
 const searchResultUnicode = ref<UnicodeEmojiDef[]>([]);
 const tab = ref<'index' | 'custom' | 'unicode' | 'tags'>('index');
 
-const customEmojiFolderRoot: CustomEmojiFolderTree = { value: '', category: '', children: [] };
-
 function parseAndMergeCategories(input: string, root: CustomEmojiFolderTree): CustomEmojiFolderTree {
 	const parts = input.split('/').map(p => p.trim());
 	let currentNode: CustomEmojiFolderTree = root;
@@ -210,13 +209,17 @@ function parseAndMergeCategories(input: string, root: CustomEmojiFolderTree): Cu
 	return currentNode;
 }
 
-customEmojiCategories.value.forEach(ec => {
-	if (ec !== null) {
-		parseAndMergeCategories(ec, customEmojiFolderRoot);
-	}
+// リアクションピッカーは起動時に一度だけ作って使い回すので、カスタム絵文字の一覧が変わったらフォルダも作り直す
+const customEmojiFolderRoot = computed(() => {
+	const root: CustomEmojiFolderTree = { value: '', category: '', children: [] };
+	customEmojiCategories.value.forEach(ec => {
+		if (ec !== null) {
+			parseAndMergeCategories(ec, root);
+		}
+	});
+	parseAndMergeCategories('', root);
+	return root;
 });
-
-parseAndMergeCategories('', customEmojiFolderRoot);
 
 watch(q, () => {
 	if (emojisEl.value) emojisEl.value.scrollTop = 0;
