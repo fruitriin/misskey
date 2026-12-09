@@ -14,7 +14,7 @@ SPDX-License-Identifier: AGPL-3.0-only
 </template>
 
 <script lang="ts" setup>
-import { onMounted, ref, useTemplateRef, watch, defineAsyncComponent, provide } from 'vue';
+import { onMounted, onBeforeUnmount, ref, useTemplateRef, watch, defineAsyncComponent, provide } from 'vue';
 import XColumn from './column.vue';
 import type * as Misskey from 'misskey-js';
 import type { entities as MisskeyEntities } from 'misskey-js';
@@ -28,6 +28,7 @@ import { misskeyApi } from '@/utility/misskey-api.js';
 import { i18n } from '@/i18n.js';
 import { antennasCache } from '@/cache.js';
 import { soundSettingsButton } from '@/ui/deck/tl-note-notification.js';
+import { recordAntennaRead, startViewingAntenna, stopViewingAntenna } from '@/utility/antenna-unread.js';
 
 const props = defineProps<{
 	column: Column;
@@ -44,6 +45,31 @@ watch(() => props.column.antennaId, async (antennaId) => {
 	if (antennaId == null) return;
 	antenna.value = await misskeyApi('antennas/show', { antennaId });
 }, { immediate: true });
+
+// カラムに出ている間は、届いたノートを読んでいるものとして未読の印を出さない
+let viewingAntennaId: string | null = null;
+
+function stopViewing() {
+	if (viewingAntennaId == null) return;
+	const antennaId = viewingAntennaId;
+	viewingAntennaId = null;
+	stopViewingAntenna(antennaId);
+	// カラムに出ている間にストリームで届いたノートも読んだことにするため、もう一度ノートを取得して既読の時刻を進める
+	misskeyApi('antennas/notes', { antennaId, limit: 1 }).then(() => {
+		recordAntennaRead(antennaId);
+	}).catch(() => {
+		// 既読の記録に失敗しても、次に開いたときに記録されるので何もしない
+	});
+}
+
+watch(() => props.column.antennaId, (antennaId) => {
+	stopViewing();
+	if (antennaId == null) return;
+	viewingAntennaId = antennaId;
+	startViewingAntenna(antennaId);
+}, { immediate: true });
+
+onBeforeUnmount(stopViewing);
 
 onMounted(() => {
 	if (props.column.antennaId == null) {

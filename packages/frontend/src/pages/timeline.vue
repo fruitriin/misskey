@@ -40,6 +40,7 @@ import { i18n } from '@/i18n.js';
 import { $i } from '@/i.js';
 import { definePage } from '@/page.js';
 import { antennasCache, userListsCache, favoritedChannelsCache } from '@/cache.js';
+import { hasUnreadAntennaNote } from '@/utility/antenna-unread.js';
 import { deviceKind } from '@/utility/device-kind.js';
 import { deepMerge } from '@/utility/merge.js';
 import { miLocalStorage } from '@/local-storage.js';
@@ -134,7 +135,7 @@ async function chooseAntenna(ev: PointerEvent): Promise<void> {
 			type: 'link' as const,
 			text: antenna.name,
 			caption: antenna.isActive ? null : i18n.ts.antennaInactive,
-			indicate: antenna.hasUnreadNote,
+			indicate: hasUnreadAntennaNote(antenna),
 			to: `/timeline/antenna/${antenna.id}`,
 		})),
 		(antennas.length === 0 ? undefined : { type: 'divider' }),

@@ -17,11 +17,11 @@ SPDX-License-Identifier: AGPL-3.0-only
 						<div :class="$style.name">
 							{{ antenna.name }}
 							<span v-if="!antenna.isActive" :class="$style.inactive">{{ i18n.ts.antennaInactive }}</span>
-							<span v-if="antenna.hasUnreadNote" :class="$style.srOnly">{{ i18n.ts.unread }}</span>
+							<span v-if="unreadAntennaIds.has(antenna.id)" :class="$style.srOnly">{{ i18n.ts.unread }}</span>
 						</div>
 						<div v-if="!antenna.isActive" :class="$style.inactiveDescription">{{ i18n.ts.antennaInactiveDescription }}</div>
 					</MkA>
-					<div v-if="antenna.hasUnreadNote" :class="$style.indicator"></div>
+					<div v-if="unreadAntennaIds.has(antenna.id)" :class="$style.indicator"></div>
 				</div>
 			</div>
 		</div>
@@ -35,8 +35,11 @@ import MkButton from '@/components/MkButton.vue';
 import { i18n } from '@/i18n.js';
 import { definePage } from '@/page.js';
 import { antennasCache } from '@/cache.js';
+import { hasUnreadAntennaNote } from '@/utility/antenna-unread.js';
 
 const antennas = computed(() => antennasCache.value.value ?? []);
+// 印とスクリーンリーダー向けの「未読」が食い違わないよう、1 回だけ判定する
+const unreadAntennaIds = computed(() => new Set(antennas.value.filter(x => hasUnreadAntennaNote(x)).map(x => x.id)));
 
 function _fetch_() {
 	antennasCache.fetch();

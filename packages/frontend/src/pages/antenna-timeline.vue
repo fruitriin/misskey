@@ -29,6 +29,7 @@ import { definePage } from '@/page.js';
 import { i18n } from '@/i18n.js';
 import { useRouter } from '@/router.js';
 import { antennasCache } from '@/cache.js';
+import { hasUnreadAntennaNote, recordAntennaRead, startViewingAntenna, stopViewingAntenna } from '@/utility/antenna-unread.js';
 
 const router = useRouter();
 
@@ -57,7 +58,7 @@ async function chooseAntenna(ev: PointerEvent): Promise<void> {
 		...antennas.map(x => ({
 			text: x.name,
 			caption: x.isActive ? null : i18n.ts.antennaInactive,
-			indicate: x.hasUnreadNote,
+			indicate: hasUnreadAntennaNote(x),
 			action: () => {
 				router.push('/timeline/antenna/:antennaId', {
 					params: {
@@ -88,11 +89,19 @@ function markAsReadInCache(antennaId: string) {
 // 開いている間にストリームで届いたノートも読んだことにするため、離れるときにもう一度ノートを取得して既読の時刻を進める
 let readingAntennaId: string | null = null;
 
+function startReading(antennaId: string) {
+	readingAntennaId = antennaId;
+	startViewingAntenna(antennaId);
+}
+
 function markAsReadOnLeave() {
 	if (readingAntennaId == null) return;
 	const antennaId = readingAntennaId;
 	readingAntennaId = null;
+	stopViewingAntenna(antennaId);
 	misskeyApi('antennas/notes', { antennaId, limit: 1 }).then(() => {
+		// サーバーに既読の時刻が保存されるまで、未読の印を出さない時間を延ばす
+		recordAntennaRead(antennaId);
 		markAsReadInCache(antennaId);
 	}).catch(() => {
 		// 既読の記録に失敗しても、次に開いたときに記録されるので何もしない
@@ -101,7 +110,7 @@ function markAsReadOnLeave() {
 
 watch(() => props.antennaId, async () => {
 	markAsReadOnLeave();
-	readingAntennaId = props.antennaId;
+	startReading(props.antennaId);
 	markAsReadInCache(props.antennaId);
 	antenna.value = await misskeyApi('antennas/show', {
 		antennaId: props.antennaId,
@@ -109,7 +118,8 @@ watch(() => props.antennaId, async () => {
 }, { immediate: true });
 
 onActivated(() => {
-	readingAntennaId = props.antennaId;
+	// 初めて表示したときは watch で読み始めている
+	if (readingAntennaId == null) startReading(props.antennaId);
 });
 
 onDeactivated(markAsReadOnLeave);
