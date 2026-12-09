@@ -11,6 +11,7 @@ import { ChannelEntityService } from '@/core/entities/ChannelEntityService.js';
 import { DI } from '@/di-symbols.js';
 import { RoleService } from '@/core/RoleService.js';
 import { ChannelFederationHashtagService } from '@/core/ChannelFederationHashtagService.js';
+import { ChannelFederationDiscoveryService } from '@/core/ChannelFederationDiscoveryService.js';
 import { normalizeTag } from '@/misc/normalize-tag.js';
 import { isDuplicateKeyValueError } from '@/misc/is-duplicate-key-value-error.js';
 import {
@@ -125,6 +126,7 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 
 		private roleService: RoleService,
 		private channelFederationHashtagService: ChannelFederationHashtagService,
+		private channelFederationDiscoveryService: ChannelFederationDiscoveryService,
 	) {
 		super(meta, paramDef, async (ps, me) => {
 			const channel = await this.channelsRepository.findOneBy({
@@ -224,6 +226,12 @@ export default class extends Endpoint<typeof meta, typeof paramDef> { // eslint-
 				if (isDuplicateKeyValueError(err)) throw new ApiError(meta.errors.federationHashtagAlreadyUsed);
 				throw err;
 			});
+
+			// 連合にしたとき・ハッシュタグを変えたとき・アーカイブから戻したときは、仲間を裏で照会し直す
+			if (ps.federationPolicy === 'public' || requestedHashtag != null || ps.isArchived === false) {
+				const updated = await this.channelsRepository.findOneBy({ id: channel.id });
+				if (updated != null) this.channelFederationDiscoveryService.discoverInBackground(updated);
+			}
 
 			return await this.channelEntityService.pack(channel.id, me);
 		});
