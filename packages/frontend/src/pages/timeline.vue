@@ -126,8 +126,7 @@ async function chooseList(ev: PointerEvent): Promise<void> {
 }
 
 async function chooseAntenna(ev: PointerEvent): Promise<void> {
-	// 未読の印を最新にするため、メニューを開くたびに取り直す
-	antennasCache.delete();
+	// 未読の印は、リロードしたときかキャッシュが切れたときに取り直す。開いたアンテナの印は、開いたときに手元で消す
 	const antennas = await antennasCache.fetch();
 	const items: (MenuItem | undefined)[] = [
 		...antennas.map(antenna => ({
