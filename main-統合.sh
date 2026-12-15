@@ -172,6 +172,7 @@ squash_merge kakkokari-gtyih/fix-stream-indicator
 git commit -a -m "WSが再開したらサーバー切断メッセージを閉じる"
 
 # https://github.com/MisskeyIO/misskey/issues/462
+# 中身のないリノートは確認しない (弾くとリノート数と通知が欠けるため。2026-12-15)
 squash_merge riin/block-mentions-from-unfamiliar
 git commit -a -m "無名のユーザーからの通知を拒否する"
 
@@ -518,7 +519,7 @@ if not node scripts/mistems-lint.mjs
     exit 1
 end
 
-set MISVER 126
+set MISVER 127
 set file_path "package.json"
 # JSONからversionを取得 -MISTEMS.XX を追加した新しいバージョンを作成
 set current_version (jq -r '.version' $file_path)
@@ -787,10 +788,11 @@ riin/enhance/emoji-grid-keyshortcuts (2025-10-02, "EmojiGrid MacのCommand Key�
 ----------------------------------------------------------------
 
 ■ CHANGELOG
+CHANGELOG 127
+- ほかのサーバーの、このサーバーの誰にもフォローされていないユーザーのリノートが届かず、リノート数と通知が欠ける問題を修正
+
 CHANGELOG 126
 - 画像メニュー・ドライブ・ツールから、画像を絵文字やアバターデコレーションとして確かめられるようになった
-  - 手元の画像も、アップロードせずにドロップかボタンで選んで確かめられる
-  - 「アバターデコレーションとして確認」を追加。角度・位置・反転を変えながら、推奨サイズのガイドとタイムラインでの並びで確かめられる
 - ヘッダーのチャンネル一覧に色の帯が付き、お気に入りのチャンネルを並び替えられるようになった
 - 連合チャンネルの改善
   - ノートの投稿・削除・投票の更新を、仲間のサーバーにも直接配るようになった
