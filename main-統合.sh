@@ -413,9 +413,9 @@ git commit -a -m "perf(backend): サーバーメトリクスの収集で子プ�
 squash_merge riin/feat/announcement-groups --base riin/release/mkPages-mkDraggable
 git commit -a -m "feat: お知らせをグループに分けてタブで表示し、グループごとに非通知にできるように"
 
-# 画像メニューに「リンクをコピー」「絵文字として確認」を追加 (frontend と ja-JP.yml)
+# 画像メニューに「リンクをコピー」「絵文字として確認」「アバターデコレーションとして確認」を追加し、確認のダイアログはドライブとツールからも開ける (frontend と locale)
 squash_merge riin/feat/image-menu-copy-link-emoji-preview
-git commit -a -m "feat(frontend): 画像メニューに「リンクをコピー」と「絵文字として確認」を追加"
+git commit -a -m "feat(frontend): 画像メニューに「リンクをコピー」「絵文字として確認」「アバターデコレーションとして確認」を追加し、手元の画像でも確かめられるようにする"
 
 # ローカルユーザーの凍結・解除で、知り得る全 SharedInbox を求めるために following をテーブルごと読み込み、JS で重複を除いていた問題
 # 大きいサーバーでは OOM になる。出典: https://github.com/MisskeyIO/misskey/pull/598 (DISTINCT を DB に任せる考え方を参考にし、一括投入にした)
@@ -488,6 +488,14 @@ git commit -a -m "feat: アンテナの新着に未読の印を付け、休止�
 # ローカルだけの検索と全体の検索を並べて行い、片方が失敗しても、もう片方の結果を出す。自分を除いてから件数をそろえる
 squash_merge riin/feat/user-picker-local-first
 git commit -a -m "enhance(frontend): ユーザーの選択でサーバーを指定しないときは、ローカルのユーザーを先に並べる"
+
+# リアクションピッカーを開くときの待ち時間を減らす (カスタム絵文字が多いサーバーで、開くたびの描画に時間がかかる問題)
+# 1. カテゴリごとの絵文字キーを custom-emojis.ts で一度だけ作り、押せない絵文字の判定は描画するボタンの分だけ行う (fruitriin/misskey PR 58 と同じ)
+# 2. リアクションピッカーを起動時に一度だけ作り、開くときは表示を切り替えるだけにする (上流で iOS の不具合のために毎回作る方式に変えた部分を戻している)
+#    常駐させるので、カスタム絵文字のフォルダを computed にし、カテゴリの欄の v-once を外して、起動後の絵文字の追加に追従させる
+#    MISTEMS は折りたたんだカテゴリにもプレビューを出すので、隠れたピッカーが起動時にプレビューの画像を読み込む点に注意
+squash_merge riin/emoji-picker-resident
+git commit -a -m "perf(frontend): リアクションピッカーを常駐させ、開くたびにカスタム絵文字の全件を走査しないように"
 
 # API の GET 対応と CDN キャッシュ (meta・stats・emojis・チャートなど、閲覧者によって結果が変わらない API を Web から GET で呼ぶ)
 # perf/emojis-cache の上に積んだブランチ (絵文字の取得処理が emojis-cache のものなので)。emojis-cache を作り直したら、このブランチも載せ直す
@@ -691,7 +699,7 @@ exit
 [統合済み] feat/remote-note-refetch — リモートノート再取得の改善 [2026-10-24 最新 develop に作り直し、claude/remote-emoji-refetch-2nbU9 から改名、PR#57。旧 PR#35・#55 は close]
 [上流マージ済み] fix-clips-pagination — my/clips ページネーション末尾判定の修正 → 栄誉の殿堂へ (本家 develop 1eabb21d69 の API で解決済み、2026-11-12 に統合から外した)
 [統合済み] feat/announcement-groups — 2026-11-13 release/mkPages-mkDraggable の上に積み直し、並べ替えのハンドルを pointerStart にした。お知らせのグループ (グループごとのタブ・未読バッジ・非通知・表示順。migration あり) [2026-11-11 main-統合.sh に追加。2026-11-13 表示順をお知らせ全体で 1 つにし、コントロールパネルの一覧の項目をドラッグや矢印で入れ替える形に直した (表示順を振り直す migration を追加)]
-[統合済み] feat/image-menu-copy-link-emoji-preview — 画像メニューに「リンクをコピー」「絵文字として確認」を追加 [2026-11-11 main-統合.sh に追加、次回の統合から入る]
+[統合済み] feat/image-menu-copy-link-emoji-preview — 画像メニューに「リンクをコピー」「絵文字として確認」「アバターデコレーションとして確認」を追加し、ドライブ・ツールからも手元の画像で確かめられる [2026-11-11 main-統合.sh に追加、2026-12-15 アバターデコレーションと手元の画像に拡張]
 [統合済み] perf/suspend-shared-inbox-distinct — 凍結・解除時の SharedInbox の取得で following を全件読み込まない [2026-11-12 main-統合.sh に追加、次回の統合から入る]
 [統合済み] feat/upload-image-rotate — アップロード前の画像の編集に左右の回転を追加 [2026-11-12 最新 develop へ rebase、main-統合.sh に追加。2026-11-13 動作確認 OK]
 [統合済み] feat/notification-context-menu — 通知の時刻のクリック・右クリック (iOS は長押し) から、その時刻をタイムマシンで見たり、通知を消したりできる。release/FavstarTimemachineGapMarker の上に積んだ [2026-12-01 main-統合.sh に追加、次回の統合から入る]
@@ -796,7 +804,7 @@ CHANGELOG 125
 CHANGELOG 124
 - リモートのノートを取り直した結果が、リロードしなくても画面に出るようになった
 
-CHANGELOG 123
+CHANGELOG 122
 - 連合チャンネルのハッシュタグのページで、同じハッシュタグのチャンネルがすでにあれば、そのチャンネルへ案内するようになった
 - DB サーバーのパフォーマンスウィジェットのグラフが時刻に沿って流れ、DB サーバーごとに分けて見られるようになった
 - タイムラインの歯抜けマーカーの見た目と動きを調整
