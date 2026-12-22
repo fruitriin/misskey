@@ -28,32 +28,50 @@ git log origin/develop..<branch> --oneline
 
 | ケース | 判定条件 | 操作 |
 |--------|----------|------|
-| A. mistems-main ベース | mistems-main との merge-base が develop との merge-base より新しい、または固有コミットに他の MISTEMS 機能のコミットメッセージが混在 | stash 方式 |
+| A. mistems-main ベース | mistems-main との merge-base が develop との merge-base より新しい、または固有コミットに他の MISTEMS 機能のコミットメッセージが混在 | 差分方式 |
 | B. 古い develop ベース | develop から派生しているが merge-base が古い | rebase 方式 |
 | B'. B でコンフリクト頻発 | rebase 中に 2 回以上コンフリクトが発生 | 圧縮して再 rebase |
 
 判定に自信がない場合はユーザーに確認する。
 
-## ケース A: stash 方式（mistems-main ベース → develop 派生）
+## ケース A: 差分方式（mistems-main ベース → develop 派生）
 
-mistems-main 上に積まれたブランチから固有の変更だけを取り出して develop に載せる。
+mistems-main 上に積まれたブランチから固有の変更だけを取り出して、develop から作った一時 worktree に当てる。`develop-review-pr` スキルの手順 2・3 と同じ方式である。
+
+`git stash` は使わない。stash はコミット済みの変更を退避しないので、`git reset --hard` と組み合わせると固有の変更が消える。stash は全 worktree で共有されるので、別のセッションの変更を取り出すおそれもある。
 
 ### 手順
 
-1. **操作前のコミットハッシュを記録** — 復元用に報告する
-2. **stash → reset → pop**
+1. **固有の変更をすべてコミットして riin に push しておく** — ブランチの worktree に未コミットの変更があれば、先にコミットする。手順 3 の差分は `riin/<branch>` から取るので、push していない変更は含まれない
+2. **バックアップと起点の確認** — 起点は、件名が `Version updated to:` の最新のコミットである。それより前のコミットは、他の MISTEMS 機能である
    ```bash
-   git stash
-   git reset --hard origin/develop
-   git stash pop
+   git fetch riin <branch>
+   git rev-parse riin/<branch>   # push 前の SHA として記録する
+   git branch backup/<名前>-<YYYYMMDD> riin/<branch>
+   git log --format='%H %s' origin/develop..riin/<branch> | grep -m1 'Version updated to:'   # 起点
+   git log --oneline <起点>..riin/<branch>   # 固有のコミットだけが並ぶこと
    ```
-3. **結果判定**
-   - コンフリクトなし → force push (ユーザーの承認は不要)
-   - コンフリクトあり → コンフリクト分析へ（後述）
+   起点が見つからないときや、固有でないコミットが混ざるときは、先へ進まずユーザーに確認する
+3. **一時 worktree に差分を当てる**
+   ```bash
+   git worktree add --detach <一時 worktree> origin/develop
+   git diff --binary <起点> riin/<branch> > <scratchpad>/<名前>.diff
+   git -C <一時 worktree> -c rerere.enabled=false apply --3way --index <scratchpad>/<名前>.diff
+   ```
+4. **結果判定**
+   - コンフリクトなし → 変更ファイルの確認（後述）をして `git -c rerere.enabled=false commit` でコミットし、force push (ユーザーの承認は不要)。push は `git push riin HEAD:refs/heads/<branch> --force-with-lease=<branch>:<push 前の SHA>`
+   - コンフリクトあり → コンフリクト分析へ（後述）。ours が develop、theirs が機能の側である
 
-### stash の健全性チェック
+### 変更ファイルの確認
 
-stash pop 後の変更ファイル数が異常に多い場合（他ブランチの変更が混入している可能性）、ユーザーに警告してから続行する。目安として、元のブランチの固有コミットで変更されたファイル数と stash pop 後のファイル数を比較する。
+次の 2 つの一覧を比べる。
+
+```bash
+git diff --name-only <起点> riin/<branch>
+git -C <一時 worktree> diff --cached --name-only origin/develop
+```
+
+2 つ目にしかないファイルがあれば、他の変更が混ざっている。1 つ目にしかないファイルは、同じ変更が develop に既に入っている場合だけ問題ない。説明のつかない違いがあれば、push せずにユーザーに報告する。
 
 ## ケース B: rebase 方式（古い develop ベース → 最新 develop）
 

@@ -52,7 +52,7 @@ git branch backup/release-<name>-$(date +%Y%m%d) riin/release/<name>
 
 ### 3. 機能ブランチを最新 develop に乗せ直す
 
-各構成ブランチについて **rebase-to-develop スキル** を呼び出して最新 `origin/develop` 派生に作り直し、force push まで完了させる（diff 提示・承認フローは rebase-to-develop 側の規約に従う）。
+各構成ブランチについて **rebase-to-develop スキル** を呼び出して最新 `origin/develop` 派生に作り直し、force push まで完了させる（バックアップと報告は rebase-to-develop の「force push」の節に従う）。
 
 構成ブランチのうちコンフリクトの原因になっているものだけでなく、**全構成ブランチを乗せ直す**。一部だけ新しいと release 再構成時に機能ブランチ同士のベース差でまたコンフリクトする。
 
@@ -88,7 +88,7 @@ git diff origin/develop HEAD --stat
 
 ### 6. push と後片付け
 
-force push は破壊的操作なので、diff とバックアップ ref を提示してユーザーの承認を得てから実行する:
+`riin/release/*` への force push は、ユーザーの承認なしに行ってよい (CLAUDE.md の「force push」)。手順 2 のバックアップ ref があることを確かめてから実行し、push 前の SHA・バックアップの ref・新しい SHA を手順 5 の検証結果と一緒に報告する。検証で説明のつかない差分が残るときは、push せずにユーザーに報告する:
 
 ```bash
 git push riin HEAD:refs/heads/release/<name> --force-with-lease
