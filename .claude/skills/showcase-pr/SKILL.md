@@ -78,5 +78,4 @@ PR の URL を報告する。画面を撮らなかったときは、その理由
   - zsh では `$b:r` のような変数の後ろの `:` が修飾子として解釈され、`read -a` も使えない。ループは `${b}` と書くか、bash で実行する
 
 - 2026-11-11: `feat/image-menu-copy-link-emoji-preview` で初めて実行した (mistems/mistems #62)。`--attach` の画像は `user-attachments` の URL に書き換えられ、差分は機能のコミットだけになった
-  - 開発モードの環境 (`pnpm dev`) は `*.localhost:3080` から開くと初期化に失敗した。2026-11-12 に orb-dev-server が枠 (`devN.localhost:3080`) で開く形になり、開発モードでも開けるようになった
   - Playwright MCP が別のセッションで使用中のときは、アプリ内蔵のブラウザで撮った。`zoom` で切り抜いた画像は PNG で tool-results に保存されるので、それを添付した

@@ -5,7 +5,7 @@ description: ブランチを最新の origin/develop からの派生に作り直
 
 # rebase-to-develop
 
-ブランチを最新の `origin/develop` からのクリーンな派生に作り直すスキル。本家 misskey へ PR を出せる状態にすることが目的。
+ブランチを最新の `origin/develop` からのクリーンな派生に作り直すスキル。そのブランチ固有の変更だけを含み、オーナーがいつでも本家 misskey へ PR を出せる状態に保つことが目的。本家への PR は AI の側から出さず、提案もしない (CLAUDE.md の禁止事項 7)。
 
 ## 入力
 

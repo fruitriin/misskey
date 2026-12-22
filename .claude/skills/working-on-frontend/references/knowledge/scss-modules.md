@@ -17,7 +17,6 @@ Misskey のテーマシステムは 2 系統の CSS 変数で構成される。�
 | `--MI_THEME-panelHighlight` | 強調表示パネル |
 | `--MI_THEME-fg` | 本文文字色 |
 | `--MI_THEME-fgHighlighted` | 強調文字色 |
-| `--MI_THEME-fgOnPanel` | パネル上の文字 |
 | `--MI_THEME-fgOnAccent` | accent 色背景上の文字 (≒白系) |
 | `--MI_THEME-accent` | プライマリアクセント (リンク、active state) |
 | `--MI_THEME-accentedBg` | accent 系の薄背景 |
@@ -90,7 +89,7 @@ Misskey のテーマシステムは 2 系統の CSS 変数で構成される。�
 <style lang="scss" module>
 .action {
 	padding: 8px 24px;
-	/* 背景色や focus ring は _buttonPrimary が持つので書かない */
+	/* 背景色と hover・active の色は _buttonPrimary が持つので書かない */
 }
 </style>
 ```

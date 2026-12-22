@@ -164,7 +164,7 @@ function select(value: T) {
 ポイント:
 
 - `generic="T extends string | number"` の制約を付けることで、`v-model` で渡された型が `string` / `number` 系に限定される
-- 2 ブロック構成にする理由は **setup ブロック内では `export type` が書けない** から
+- 2 ブロック構成にするのは、定数や関数など**値の export が setup ブロックでは書けない**から。`export type` だけなら setup ブロックにも書ける (例: `MkPollEditor.vue`)
 - `MkSelect.vue` のような複雑な型エクスポートをするコンポーネントで多用される
 
 ### `defineModel` で v-model 連動

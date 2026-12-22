@@ -11,8 +11,8 @@ pnpm --filter frontend test-and-coverage   # カバレッジ付き
 
 ### 配置
 
-- 主な配置: `packages/frontend/test/*.test.ts` (例: `i18n.test.ts`, `theme.test.ts`, `is-birthday.test.ts`)
-- ビルドツール周りなど対象コードと隣接させた方が分かりやすいテストは、コードと同じディレクトリに `*.test.ts` として置く (例: [packages/frontend/lib/rollup-plugin-unwind-css-module-class-name.test.ts](../../../../../packages/frontend/lib/rollup-plugin-unwind-css-module-class-name.test.ts))
+- `packages/frontend/test/unit/` 配下に `*.test.ts` として置く (例: `i18n.test.ts`, `theme.test.ts`, `is-birthday.test.ts`)
+- `pnpm --filter frontend test` が実行するのは、[vitest.config.unit.ts](../../../../../packages/frontend/vitest.config.unit.ts) の `include` にある `test/unit/**/*.test.ts` である。`src/` や `lib/` のコードの隣や `test/` の直下に置いた `*.test.ts` は実行されない
 - 共有コンポーネント (`MkX.vue`) のユニットテストは現状少なく、`*.spec.ts` / `__tests__/` 形式は採用していない (Storybook + Playwright でカバー)
 
 ## Playwright E2E

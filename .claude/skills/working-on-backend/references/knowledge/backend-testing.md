@@ -56,7 +56,7 @@ api.ts             API レイヤ全般 (認証・レート制限など)
 api-visibility.ts  公開範囲チェック
 endpoints.ts       上記カテゴリに収まらない雑多なもの
 2fa.ts             2FA
-block.ts / mute.ts / antennas.ts / clips.ts / move.ts / nodeinfo.ts / ...
+block.ts / mute.ts / antennas.ts / move.ts / nodeinfo.ts / ...
 ```
 
 **`admin.ts` は存在しない**。admin 系エンドポイントの e2e は `api.ts` (API レイヤ挙動として) または `endpoints.ts` (雑多枠) に置くのが現実的。

@@ -114,6 +114,8 @@ MISTEMS の README (mistems-readme ブランチ、`mistems-readme` スキルで�
 7. **misskey-dev/misskey へは書き込まない**
    - misskey-dev の Issue・PR・コードは参考にするだけにとどめる
    - misskey-dev へのコメント、Issue の起票、PR の作成、リアクションはしない
+   - **misskey-dev への PR は、AI の側から出さず、出すことの提案もしない**。出すかどうかはオーナーが決める
+   - いっぽうで、機能ブランチは**オーナーがいつでも misskey-dev へ PR を出せる状態に保つ** (最新の `origin/develop` から派生し、その機能の変更だけを含む)。これはブランチの品質の目標で、PR を出す指示ではない
    - PR を作るときは `riin` または `systems` のリポジトリの中で作る (「PR の使い分け」)
 
 8. **コミットメッセージと PR の本文に、他のリポジトリの PR / Issue への参照を書かない**

@@ -7,7 +7,7 @@ description: 機能ブランチを最新の origin/develop に載せ直して ri
 
 機能ブランチを、人がレビューできる形の PR にするスキル。PR は riin (fruitriin/misskey) の中で `develop` ← `<機能ブランチ>` として作る。差分がそのブランチ固有の変更だけになるよう、ブランチを最新の `origin/develop` から作り直す。
 
-riin の PR はレビューのための作業場で、やり取りや試行錯誤をここに残す。統合に入れたあとに見せる完成版は、mistems/mistems のショーケース PR である (CLAUDE.md の「PR の使い分け」)。ショーケース PR は `squash-prep` スキルで作る。このスキルでは作らない。
+riin の PR はレビューのための作業場で、やり取りや試行錯誤をここに残す。統合に入れたあとに見せる完成版は、mistems/mistems のショーケース PR である (CLAUDE.md の「PR の使い分け」)。ショーケース PR は `showcase-pr` スキルで作る。このスキルでは作らない。
 
 ## 守ること
 

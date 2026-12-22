@@ -13,7 +13,7 @@ mistems-main 上でコンフリクトを解決すると rerere に記録され�
 
 - develop が進むたびに同じ箇所が毎回コンフリクトする（rerere が効かない環境では毎回手作業）
 - release ブランチと機能ブランチの内容が乖離していき、どれが正か分からなくなる
-- 機能ブランチ単体を本家に PR する際の品質が落ちる
+- 機能ブランチが古い develop ベースのままになり、いつでも本家に PR を出せる状態を保てない（出すかどうかはオーナーが決める。CLAUDE.md の禁止事項 7）
 
 根本対応は「機能ブランチを最新 develop に rebase → release ブランチを最新 develop から再構成」である。
 
@@ -63,9 +63,9 @@ git branch backup/release-<name>-$(date +%Y%m%d) riin/release/<name>
 最新 develop から作り直し、rebase 済みの機能ブランチを順にマージする:
 
 ```bash
-git switch -c <一時ブランチ> origin/develop
-git merge --no-ff riin/<feature-1>
-git merge --no-ff riin/<feature-2>
+git switch -c <一時ブランチ> origin/develop && \
+  git merge --no-ff riin/<feature-1> && \
+  git merge --no-ff riin/<feature-2>
 ```
 
 ここで発生するコンフリクトは**機能同士の真のコンフリクト**なので、ここで解決する（例: 両機能が paginator.ts の同じ位置にプロパティを追加 → 両方残す）。解決内容は機能間の統合コミットとして release ブランチに残る。
@@ -79,7 +79,12 @@ git diff $(git merge-base backup/release-<name>-<date> origin/develop) backup/re
 git diff origin/develop HEAD --stat
 ```
 
-ファイル一覧レベルで一致していること（＋コンフリクト解決分の差）を確認して報告する。
+次のことを確認して報告する:
+
+- ファイル一覧が一致していること（＋コンフリクト解決分の差）
+- 同じ 2 つの diff を `--numstat` でも比べ、ファイルごとの行数が大きくずれていないこと。数十行ずれたファイルは、マーカーの混入や解決ミスを疑う
+- コンフリクトのマーカーがツリー全体に残っていないこと（`git grep -l '^<<<<<<<' -- packages`）。1 ファイルに複数のコンフリクト領域があることもある
+- `pnpm --filter frontend typecheck` が通ること。本家がファイルを削除して置き換えた場合、機能ブランチ側の動的 import はコンフリクトにならずに壊れ、`TS2307 Cannot find module` で初めて分かる
 
 ### 6. push と後片付け
 
@@ -105,12 +110,9 @@ push 後:
 - 2026-07-21: `riin/release/FavstarAndTimemachine` が `packages/frontend/src/utility/paginator.ts` でコンフリクト（**本家 develop の itemRemovalDelay (#17708, TransitionGroup 廃止)** と timemachine 側の allowPartial が同位置に追加。当初 FTTL 修正由来と誤記していたが `git log -S itemRemovalDelay` で本家由来と確認済み）。このときは統合ブランチ上で両方残す解決を行い rerere に記録したが、本来はこのスキルの手順で release を再構成すべきケース。
 - 2026-07-21: `riin/release/mkPages-mkDraggable` を本スキルの手順で再構成。機能同士の真のコンフリクト（page-editor/common.ts と page-editor.el.text.vue の `dragStartCallback` → `pointerStartCallback` 改名 × mkPages のツールバー追加）は rerere の過去解決が正しく適用された。統合側で後から当てた fix（navbar @click ラムダ化のような vue-tsc 対応）は rerere の解決に含まれないので、再構成時に織り込み忘れないこと。
 - 2026-07-22: FavstarAndTimemachine の paginator.ts コンフリクトが予告通り再発（前日に統合側で解決したのみで release 未再構成だったため）。rerere は自動解決するがファイルをステージしないため、統合スクリプトは「未解決」として停止する。この再発を受けて手順 0（統合続行 + release 再構成の両方を必須化）を追加。同日の再構成作業で得た教訓:
-	- **コンフリクト解決後は必ずツリー全体でマーカー残存を grep する** (`git grep -l '^<<<<<<<' -- packages`)。1ファイルに複数のコンフリクト領域があることがあり、1箇所だけ直して add するとマーカーごとコミットされる（timemachine の MkNote.vue で実際に発生、amend + cherry-pick で復旧）
-	- 解決の正しさは「旧 diff と新 diff の `--numstat` を per-file で突き合わせ」で機械的に検証できる。行数が数十行ずれたファイルはマーカー混入や解決ミスのシグナル
 	- rerere の解決に「統合ブランチでしか入らないはずの変更」が見えても、`git log -S <識別子>` で出所を確認してから汚染と断定する（itemRemovalDelay は本家 develop 由来で rerere は正しかった。誤って `rerere forget` してしまった）
 	- `git apply -3` はコンフリクト時に unmerged index を作り、その瞬間 rerere が再発火して記録済み解決を上書き適用してくる。rerere を迂回して手動解決したい場合は index を経由せずファイルを直接構成して `git add` する
 - 2026-07-27: `riin/release/mkPages-mkDraggable` の MkUploaderItems.vue コンフリクト（develop の uploader 大改修 × MkDraggable 化）を統合側で解決後、本スキルの手順で構成ブランチ rebase → release 再構成を実施。同日 `riin/mkPostFormExtend` は上流の書き換わりが大きすぎたため統合からスキップ（あとで作り直す方針、main-統合.sh にコメントアウトで明記）。得た教訓:
-	- **本家がファイルを削除して置き換えた場合（例: MkImgPreviewDialog → MkLightbox）、機能ブランチ側の動的 import 参照は squash merge でコンフリクトにならず静かに壊れる**。マージ後に `pnpm --filter frontend typecheck` を回すと `TS2307 Cannot find module` で検出できる
 	- rerere の解決が「両側のほぼ同じ処理を重複採用」することがある（MkPostForm の quoteId 二重代入）。解決後は vue-component-reviewer agent で機械レビューすると残骸を拾える
 	- 上流の書き換わりが激しいブランチは、統合上で直し続けるより**スキップして作り直す**判断が有効。スクリプトには理由と復帰条件をコメントで残す
 	- 統合ブランチで `git switch -c` が失敗（既存 `tmp` ブランチと `tmp/xxx` 階層名の衝突）した直後に `&&` で繋いでいない merge が現在ブランチ上で走り、インデックスが汚れた。ブランチ作成とマージは必ず `&&` で連結する

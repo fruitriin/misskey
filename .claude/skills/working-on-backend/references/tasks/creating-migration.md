@@ -91,10 +91,6 @@ pnpm --filter backend exec typeorm migration:create -o --esm migration/<PascalNa
 
 ただし `migration:create` の雛形は **`name = '...'` プロパティを出力しない**ので、後段の SPDX 付与に加えて `name = '<PascalName><ms>'` を手で足し、`up`/`down` を埋める必要がある。雛形冒頭の `@typedef` / `@implements MigrationInterface` JSDoc は既存ファイルに無いので消して house style に揃える。
 
-### B の補助: 引数だけで全部を済ませたい場合
-
-引数で `<PascalCaseName>` を渡すだけで「空雛形生成 + SPDX 付与 + check-migrations 実行」までやる薄いラッパー (旧 `.claude/commands/migrate-new.md` 由来) は廃止された。同等の流れを手で踏みたい場合、上記の `typeorm migration:create` + SPDX 付与 + `name` プロパティ追加 + `check-migrations` の順で実行する。
-
 ---
 
 ## SPDX ヘッダー付与
@@ -162,7 +158,7 @@ pnpm migrate
 
 ## 提出前セルフレビューチェックリスト
 
-完了前に以下を上から確認する (各項目を TodoWrite 化してよい):
+完了前に以下を上から確認する (各項目をタスク一覧にしてよい):
 
 - [ ] **新規タイムスタンプ**で作成し、既にマージ済みの migration ファイルは一切編集していない (大前提)
 - [ ] ファイル冒頭に **SPDX ヘッダー**がある

@@ -69,7 +69,7 @@ squash_merge riin/<branch>
 git commit -a -m "<commit message>"
 ```
 
-挿入位置は `main-統合.sh` の `set MISVER` 行の直前 (バージョン番号セクションの手前)。既に同じブランチのエントリが存在する場合は重複追加しない。
+挿入位置は `main-統合.sh` の、`frontend-variants.yml` を作る echo ブロックのコメント (`# 本番で確認するフロントエンド variant の一覧`) の直前。「最後に置く」とコメントの付いたエントリがあれば、そのエントリの前に入れる。これより後ろに入れると、MISTEMS 独自の lint が終わったあとに squash merge することになり、lint の対象から外れる。既に同じブランチのエントリが存在する場合は重複追加しない。
 
 ### 5. ショーケース PR を作る
 

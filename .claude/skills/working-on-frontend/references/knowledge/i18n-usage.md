@@ -26,7 +26,7 @@
   os.alert({ type: 'info', text: i18n.tsx.unfollowConfirm({ name: user.username }) });
   ```
 
-  YAML 側に `{name}` 形式のプレースホルダが含まれているキーは **`i18n.tsx`** からしか呼べない。誤って `i18n.ts.unfollowConfirm` と書くと値がフォーマット前の関数になってそのまま表示される。
+  YAML 側に `{name}` 形式のプレースホルダが含まれているキーは **`i18n.tsx`** からしか呼べない。誤って `i18n.ts.unfollowConfirm` と書くと、`{name}` が置き換えられていない文字列がそのまま表示される。
 
 - **既存キーの再利用が第一**。新キー追加が必要に見えても、まず `locales/ja-JP.yml` を grep して `deleteAreYouSure({ x })` のような汎用キー (`x` プレースホルダ) が転用可能でないか確認する。新キー追加は [tasks/adding-i18n-key.md](../tasks/adding-i18n-key.md)。他言語ファイルでは、上流にあるキーを手で触らない (MISTEMS 独自のキーは `en-US.yml` にも訳を足す)
 

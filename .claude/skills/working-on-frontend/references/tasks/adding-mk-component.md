@@ -165,7 +165,7 @@ pnpm --filter frontend typecheck
 pnpm --filter frontend eslint
 
 # 単一ファイルに ESLint --fix
-pnpm exec eslint --fix packages/frontend/src/components/Mk<Name>.vue
+(cd packages/frontend && pnpm exec eslint --fix -- src/components/Mk<Name>.vue)
 
 # Storybook で目視確認
 pnpm --filter frontend storybook-dev    # localhost:6006
