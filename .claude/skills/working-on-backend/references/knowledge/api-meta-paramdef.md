@@ -33,8 +33,15 @@
 | `secure` | `boolean` | `false` | サードパーティアプリからは利用不可。OpenAPI に "Internal Endpoint" 表記が出る |
 | `kind` | `(typeof permissions)[number]` | — | OAuth スコープ。`'read:account'` / `'write:notes'` 等。型は require* 系と相互排他制約あり ([endpoints.ts](../../../../../packages/backend/src/server/api/endpoints.ts) の型ユニオン定義) |
 | `description` | `string` | — | OpenAPI の operation description に入る |
-| `allowGet` | `boolean` | `false` | GET メソッドを許可するか (デフォルトは POST のみ)。冪等な read 系で有用 |
+| `allowGet` | `boolean` | `false` | GET メソッドを許可するか (デフォルトは POST のみ)。冪等な read 系で有用。フロントエンドの一覧との対応は下の「`allowGet` とフロントエンドの一覧」を参照 |
 | `cacheSec` | `number` | — | 正常応答に `Cache-Control: public, max-age=<秒>` を付与 |
+
+### `allowGet` とフロントエンドの一覧
+
+MISTEMS の統合結果 (mistems-main) には、GET で呼べるエンドポイントの一覧 `packages/frontend/src/utility/misskey-api-get.ts` (`getAllowedEndpoints`) がある。バックエンドの `allowGet: true` と一致しないと、frontend の unit test (`misskey-api-get.test.ts`) が失敗する。このファイルは develop には無いので、作業中のブランチにあるかどうかで扱いを分ける。
+
+- **ファイルがあるブランチ** (`feat/api-get-cdn` と、それを土台にしたブランチ): `allowGet` を足すか外したら、同じコミットで一覧も直す
+- **ファイルが無いブランチ** (develop から切った機能ブランチや claudeImplement): ファイルは作らない。`main-統合.sh` にエントリを足すときに、統合後の一覧にも足す必要があることを引き継ぎに書く。mistems-main に直接コミットしても、次の統合で消える
 
 ## 権限制限フィールドの使い分け
 

@@ -33,7 +33,7 @@
   SPDX の合否は CI と skill が同じ `scripts/check-spdx.mjs` で判定するため、code review で目視チェックを重ねない。
   CI は `--ci` で SPDX 行の有無を検査し、既定モードは加えて `.vue` / `.html` のコメント形式を検査する。
 
-- **`locales/ja-JP.yml` 以外の locale YAML を編集しない**。他言語ファイル (`en-US.yml` など `ja-JP.yml` 以外すべて) は Crowdin の自動配信先で、手動編集すると次の同期で上書き喪失する。
+- **`locales/ja-JP.yml` 以外の locale YAML で、上流 (misskey-dev) にあるキーを変更・削除しない**。上流では Crowdin が自動配信するので、変えると統合のたびにコンフリクトする。MISTEMS 独自のキー (上流にないキー) は他言語ファイルにも書いてよく、`ja-JP.yml` に足したら `en-US.yml` にも訳を足す。判定は `node scripts/check-shipping.mjs` の locale safety が行う。
 - **マージ済 migration を編集しない**。`packages/backend/migration/{timestamp}-*.js` のうち既に `develop` / `master` に入ったものは絶対に変更しない。スキーマ変更が必要なら新しい timestamp で新規ファイルを追加し、`up()` と `down()` の両方を実装する。
 - **secrets / 認証情報をリポジトリにコミットしない** (`.config/*.yml` の本番値、`.env` ファイル、API token、private key 等)。
 
@@ -47,7 +47,9 @@
 
 ### Issue / PR / 外部送信
 
-- ユーザーの明示指示なしに PR を merge / close / force-push しない
+- ユーザーの明示指示なしに PR を merge / close しない
+- force push は、`riin` (fruitriin/misskey) の自分のブランチに限り、許可なしで行ってよい。`--force-with-lease` を使う
+- misskey-dev/misskey へは push、PR の作成、コメントをしない。PR を出すことの提案もしない
 - ユーザーの明示指示なしに external service (GitHub comments / Slack / メール 等) へ送信しない
 
 ## 変更を出す前の最低チェック
@@ -59,7 +61,7 @@
 4. `node scripts/check-spdx.mjs` が `SPDX: OK` を返した
 5. ユーザーが明示しない限り `CHANGELOG.md` を編集しない。
    ユーザー影響がある変更では引き継ぎに候補を 1 行だけ示す
-6. commit 済み・未commit・untracked の変更集合に `locales/ja-JP.yml` 以外の locale YAML が無いことを確認する
+6. `node scripts/check-shipping.mjs` の `Locale safety` が `PASS` である (上流にある他言語のキーを変更・削除していない)
 
 ## Validation コマンド
 

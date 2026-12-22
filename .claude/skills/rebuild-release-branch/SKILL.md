@@ -33,6 +33,7 @@ mistems-main 上でコンフリクトを解決すると rerere に記録され�
 
 - コンフリクトが rerere で自動解決されている場合（マーカー残存なし・unstaged のまま停止）は、解決内容を検証したうえで `git add` → スクリプト記載のコミットを実行し、当日の統合はそのまま通してよい
 - ただしそれで終わりにせず、**必ず手順 1〜6 で release ブランチを作り直す**。作り直さない限り release は古い develop ベースのままなので、次回の統合で同じコンフリクトが再発する
+- 統合をやり直すために `git reset --hard` で巻き戻す前に、未コミットの変更（`.claude/` を含む）が無いことを `git status` で確かめる。あれば先にコミットする
 
 ### 1. 構成ブランチの特定
 
@@ -69,6 +70,15 @@ git switch -c <一時ブランチ> origin/develop && \
 ```
 
 ここで発生するコンフリクトは**機能同士の真のコンフリクト**なので、ここで解決する（例: 両機能が paginator.ts の同じ位置にプロパティを追加 → 両方残す）。解決内容は機能間の統合コミットとして release ブランチに残る。
+
+ブランチの作成とマージは、必ず `&&` でつなぐ。ブランチの作成に失敗したとき（`tmp` と `tmp/xxx` のような名前の衝突など）に、元のブランチ上でマージが実行されるのを防ぐためである。
+
+rerere が過去の解決を適用したときは、次のことを確かめる。
+
+- 両側のほぼ同じ処理が重複していないか。`.vue` は vue-component-reviewer agent でレビューする
+- 見覚えのない変更が入っていても、`git log -S <識別子>` で出どころを確かめてから誤りと判断する。確かめずに `git rerere forget` しない
+- 統合側で後から当てた修正（vue-tsc 対応など）は、rerere の解決に含まれない。必要なら作り直しに加える
+- rerere を使わずに解決したいときは、`git -c rerere.enabled=false` を付けて実行する
 
 ### 5. 検証
 
@@ -108,12 +118,6 @@ push 後:
 （実行時に任意で追記）
 
 - 2026-07-21: `riin/release/FavstarAndTimemachine` が `packages/frontend/src/utility/paginator.ts` でコンフリクト（**本家 develop の itemRemovalDelay (#17708, TransitionGroup 廃止)** と timemachine 側の allowPartial が同位置に追加。当初 FTTL 修正由来と誤記していたが `git log -S itemRemovalDelay` で本家由来と確認済み）。このときは統合ブランチ上で両方残す解決を行い rerere に記録したが、本来はこのスキルの手順で release を再構成すべきケース。
-- 2026-07-21: `riin/release/mkPages-mkDraggable` を本スキルの手順で再構成。機能同士の真のコンフリクト（page-editor/common.ts と page-editor.el.text.vue の `dragStartCallback` → `pointerStartCallback` 改名 × mkPages のツールバー追加）は rerere の過去解決が正しく適用された。統合側で後から当てた fix（navbar @click ラムダ化のような vue-tsc 対応）は rerere の解決に含まれないので、再構成時に織り込み忘れないこと。
-- 2026-07-22: FavstarAndTimemachine の paginator.ts コンフリクトが予告通り再発（前日に統合側で解決したのみで release 未再構成だったため）。rerere は自動解決するがファイルをステージしないため、統合スクリプトは「未解決」として停止する。この再発を受けて手順 0（統合続行 + release 再構成の両方を必須化）を追加。同日の再構成作業で得た教訓:
-	- rerere の解決に「統合ブランチでしか入らないはずの変更」が見えても、`git log -S <識別子>` で出所を確認してから汚染と断定する（itemRemovalDelay は本家 develop 由来で rerere は正しかった。誤って `rerere forget` してしまった）
-	- `git apply -3` はコンフリクト時に unmerged index を作り、その瞬間 rerere が再発火して記録済み解決を上書き適用してくる。rerere を迂回して手動解決したい場合は index を経由せずファイルを直接構成して `git add` する
-- 2026-07-27: `riin/release/mkPages-mkDraggable` の MkUploaderItems.vue コンフリクト（develop の uploader 大改修 × MkDraggable 化）を統合側で解決後、本スキルの手順で構成ブランチ rebase → release 再構成を実施。同日 `riin/mkPostFormExtend` は上流の書き換わりが大きすぎたため統合からスキップ（あとで作り直す方針、main-統合.sh にコメントアウトで明記）。得た教訓:
-	- rerere の解決が「両側のほぼ同じ処理を重複採用」することがある（MkPostForm の quoteId 二重代入）。解決後は vue-component-reviewer agent で機械レビューすると残骸を拾える
-	- 上流の書き換わりが激しいブランチは、統合上で直し続けるより**スキップして作り直す**判断が有効。スクリプトには理由と復帰条件をコメントで残す
-	- 統合ブランチで `git switch -c` が失敗（既存 `tmp` ブランチと `tmp/xxx` 階層名の衝突）した直後に `&&` で繋いでいない merge が現在ブランチ上で走り、インデックスが汚れた。ブランチ作成とマージは必ず `&&` で連結する
-	- スキルへの経験追記や統合後 fixup は**コミットするまで `git reset --hard` で消える**。統合やり直しの巻き戻し前に、リポジトリ内の未コミット変更（.claude/ 含む）を確認する
+- 2026-07-21: `riin/release/mkPages-mkDraggable` を本スキルの手順で再構成。機能同士の真のコンフリクト（page-editor/common.ts と page-editor.el.text.vue の `dragStartCallback` → `pointerStartCallback` 改名 × mkPages のツールバー追加）は rerere の過去解決が正しく適用された。
+- 2026-07-22: FavstarAndTimemachine の paginator.ts コンフリクトが予告通り再発（前日に統合側で解決したのみで release 未再構成だったため）。rerere は自動解決するがファイルをステージしないため、統合スクリプトは「未解決」として停止する。この再発を受けて手順 0（統合続行 + release 再構成の両方を必須化）を追加。
+- 2026-07-27: `riin/release/mkPages-mkDraggable` の MkUploaderItems.vue コンフリクト（develop の uploader 大改修 × MkDraggable 化）を統合側で解決後、本スキルの手順で構成ブランチ rebase → release 再構成を実施。同日 `riin/mkPostFormExtend` は上流の書き換わりが大きすぎたため統合からスキップ（あとで作り直す方針、main-統合.sh にコメントアウトで明記）。
